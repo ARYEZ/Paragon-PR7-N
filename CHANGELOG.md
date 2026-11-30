@@ -3,6 +3,13 @@
 Each version's notes appear on its GitHub Release page. (PR7-N started from PR7-I 0.7.2: PR7-I's own history is in its
 repository's changelog.)
 
+## 0.1.1
+
+- **A longer neck.** The bass was drawn with the guitar's neck length, so it looked like a guitar neck on a bass
+  body. The neck is now 24% longer, as long as fits: the nut stays where it was on the right, and the neck and body
+  move left, with the 24th fret on the low string at the window's left edge. The frets stay fanned, and notes light
+  up on the new frets. Nothing about the sound changed.
+
 ## 0.1.0
 
 The first Paragon PR7-N: the PR7 family's bass instrument, a 5-string in drop A played from MIDI. It starts from PR7-I

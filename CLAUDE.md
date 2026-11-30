@@ -58,6 +58,11 @@ notes ("the reference bass instrument", "a multiscale 5-string").
   x where it crosses each string) and `fretLines` (each fret's two ends at the board's edges); `GuitarView::fretXOn`,
   `fretLine` use them (notes between the slanted frets, the hand window and capo along the fan); a picture without
   them reads as straight frets (PR7-I's).
+- **0.1.1, a longer neck** (the owner: "the bass neck is too short ... move the bass further to the left", after mock-ups
+  at 11 / 17 / 24% longer chose the longest): `guitar3d.py`'s scale length `L` is `GUITAR_SCALE_M` (default 0.760 m
+  for the bass, 0.613 for the guitars), the nut still at x 1560, zoom 0.85; fret 24 on the low string at x ~75 (any
+  longer leaves the window: a real 34-37" proportion would need a smaller bass). Picture and geometry re-rendered;
+  snapshots checked (notes on the new frets).
 - **CHANGELOG** from 0.1.0; README; this section; the release workflow's names (`Paragon PR7-N.vst3`,
   `ParagonPR7-N-${TAG}-...`).
 
