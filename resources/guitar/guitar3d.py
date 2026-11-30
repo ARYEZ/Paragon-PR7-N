@@ -209,7 +209,7 @@ FAN_FRET = float(os.environ.get("GUITAR_FAN_FRET", "7"))
 PX_PER_M = 3000.0                # the plugin's 1x pixels per metre
 WIDTH_1X, HEIGHT_1X = 1600, 900   # the plugin window this picture fills (rendered at 2x for the plugin)
 NECK_Y_1X = 550                  # the neck's centre line, pixels from the window's top
-L = 0.613                        # scale length: 91% of a real 26.5", so frets 0-24 fit the window as the reference's do
+L = float(os.environ.get("GUITAR_SCALE_M", "0.613"))   # scale length: 91% of a real 26.5" (frets 0-24 fit the window as the reference's do); the bass longer (below)
 X_BRIDGE = (1560 - L * PX_PER_M) / PX_PER_M   # the nut at x = 1560 px; the bridge off the left edge               # where the strings break over the saddles; the stage's left edge is x = 0
 X_NUT = X_BRIDGE + L
 # the neck nearly parallel, as the reference draws it (a real 7-string tapers more): the strings evenly spaced
