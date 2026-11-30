@@ -4,13 +4,74 @@
 
 namespace guitar
 {
+    namespace
+    {
+        // 0.7.7: where a folder's takes really are. Windows' "Extract All" puts each zip in a new folder named after it,
+        // so a guitar sent in parts lands as <chosen>/<part 1 of 8>/<Metal GTX L>/Sustain/...: the owner chose the
+        // folder above and nothing loaded (twice). So the takes' folders (Sustain, Mute, Release...) are looked for up to
+        // 3 levels down, shallowest first, and the pieces of separate unzips joined. Choosing the Sustain folder itself
+        // (or another of them) searches from the folder that holds it.
+        std::vector<juce::File> takeFoldersFrom (const juce::File& root, const juce::StringArray& names)
+        {
+            std::vector<juce::File> found, level { root };
+            auto visited = 0;
+            for (int depth = 0; depth <= 3 && ! level.empty(); ++depth)
+            {
+                std::vector<juce::File> next;
+                for (const auto& dir : level)
+                {
+                    auto children = dir.findChildFiles (juce::File::findDirectories, false);
+                    children.sort();
+                    for (const auto& child : children)
+                    {
+                        if (++visited > 4000)   // (a whole drive chosen by mistake: stop looking)
+                            return found;
+                        if (names.contains (child.getFileName(), true))
+                            found.push_back (child);
+                        else if (depth < 3 && ! child.isHidden())
+                            next.push_back (child);
+                    }
+                }
+                level = std::move (next);
+            }
+            return found;
+        }
+
+        std::vector<juce::File> takeFolders (const juce::File& root, const juce::StringArray& names)
+        {
+            auto found = takeFoldersFrom (root, names);
+            // Nothing below, and the folder chosen is itself one of them (Sustain chosen by mistake): from the one above.
+            // (Only then: a guitar folder may itself be called "Mute".)
+            if (found.empty() && names.contains (root.getFileName(), true))
+                found = takeFoldersFrom (root.getParentDirectory(), names);
+            return found;
+        }
+
+        // The .wav files in those folders, one per name ("Sustain/s0_f00_l0_d_r0.wav"): the shallowest copy wins, so an
+        // import (written straight into the chosen folder) replaces an older copy further down.
+        juce::Array<juce::File> takeFiles (const juce::File& root, const juce::StringArray& names)
+        {
+            juce::Array<juce::File> files;
+            juce::StringArray seen;
+            for (const auto& dir : takeFolders (root, names))
+                for (const auto& file : dir.findChildFiles (juce::File::findFiles, false, "*.wav"))
+                {
+                    const auto key = (dir.getFileName() + "/" + file.getFileName()).toLowerCase();
+                    if (! seen.contains (key))
+                    {
+                        seen.add (key);
+                        files.add (file);
+                    }
+                }
+            return files;
+        }
+    }
+
     std::shared_ptr<const Library> Library::load (const juce::File& folder, std::atomic<float>* progress, const std::atomic<bool>* cancel)
     {
         auto library = std::make_shared<Library>();
         library->folder = folder;
-        juce::Array<juce::File> files;
-        for (const auto* sub : { "Sustain", "Mute" })
-            files.addArray (folder.getChildFile (sub).findChildFiles (juce::File::findFiles, false, "*.wav"));
+        const auto files = takeFiles (folder, { "Sustain", "Mute" });
         juce::AudioFormatManager formats;
         formats.registerBasicFormats();
         for (int i = 0; i < files.size(); ++i)
@@ -50,12 +111,15 @@ namespace guitar
                 take->stream = source;
             }
             take->loudness = Take::loudnessOf (take->head, take->sampleRate);
+            take->pickSeconds = Take::pickOf (take->head, take->sampleRate);
+            take->fingerprint = Take::fingerprintOf (take->head, take->sampleRate, take->pickSeconds);
             library->add (id->articulation, id->string, id->fret, id->layer, id->stroke, id->roundRobin, take);
         }
         // 0.6.0: the noises, whole in memory (unpitched and fret noises in the order they're numbered: played in turn).
-        juce::Array<juce::File> noiseFiles;
+        juce::StringArray noiseFolders;
         for (const auto list : { noises::List::pitchedRelease, noises::List::powerChordRelease, noises::List::unpitched, noises::List::fretNoise })
-            noiseFiles.addArray (folder.getChildFile (noises::folderName (list)).findChildFiles (juce::File::findFiles, false, "*.wav"));
+            noiseFolders.add (noises::folderName (list));
+        const auto noiseFiles = takeFiles (folder, noiseFolders);
         struct Loaded { noises::NoiseId id; std::shared_ptr<const Take> take; };
         std::vector<Loaded> loaded;
         for (const auto& file : noiseFiles)
@@ -97,17 +161,51 @@ namespace guitar
 
     const Take* Library::exact (Articulation a, int s, int f, int l, Stroke stroke, int rr) const noexcept
     {
-        if (s < 0 || s >= numStrings || f < 0 || f > numFrets || l < 0 || l >= renders::spec (a).layers || rr < 0 || rr >= renders::spec (a).roundRobins)
+        if (s < 0 || s >= numStrings || f < 0 || f > numFrets || l < 0 || l >= renders::spec (a).layers || rr < 0 || rr >= renders::maxRoundRobins)
             return nullptr;
         return takes[(size_t) a][(size_t) s][(size_t) f][(size_t) l][stroke == Stroke::down ? 0u : 1u][(size_t) rr].get();
     }
 
+    double Take::pickOf (const std::vector<float>& head, double sampleRate)
+    {
+        const auto n = juce::jmin ((int) head.size(), (int) (0.15 * sampleRate));
+        auto peak = 0.0f;
+        for (int i = 0; i < n; ++i)
+            peak = juce::jmax (peak, std::abs (head[(size_t) i]));
+        if (peak < 1.0e-5f)
+            return -1.0;
+        for (int i = 0; i < n; ++i)
+            if (std::abs (head[(size_t) i]) >= 0.1f * peak)
+                return (double) i / sampleRate;
+        return -1.0;
+    }
+
+    juce::uint64 Take::fingerprintOf (const std::vector<float>& head, double sampleRate, double pickSeconds)
+    {
+        // FNV-1a over the samples (rounded to 16 bits) from the pick for 50 ms: exact copies match, different takes don't.
+        juce::uint64 h = 1469598103934665603ull;
+        const auto from = juce::jmax (0, (int) (juce::jmax (0.0, pickSeconds) * sampleRate));
+        const auto to = juce::jmin ((int) head.size(), from + (int) (0.05 * sampleRate));
+        for (int i = from; i < to; ++i)
+        {
+            const auto v = (juce::int16) juce::jlimit (-32768, 32767, juce::roundToInt (head[(size_t) i] * 32767.0f));
+            h = (h ^ (juce::uint64) (juce::uint16) v) * 1099511628211ull;
+        }
+        return h;
+    }
+
     void Library::add (Articulation a, int string, int fret, int layer, Stroke stroke, int roundRobin, std::shared_ptr<const Take> take)
     {
-        if (take != nullptr && take->loudness <= 0.0f)
+        if (take != nullptr && (take->loudness <= 0.0f || take->pickSeconds < 0.0))
         {
             auto measured = std::make_shared<Take> (*take);   // (takes made in memory: measured here)
-            measured->loudness = Take::loudnessOf (measured->head, measured->sampleRate);
+            if (measured->loudness <= 0.0f)
+                measured->loudness = Take::loudnessOf (measured->head, measured->sampleRate);
+            if (measured->pickSeconds < 0.0)
+            {
+                measured->pickSeconds = Take::pickOf (measured->head, measured->sampleRate);
+                measured->fingerprint = Take::fingerprintOf (measured->head, measured->sampleRate, measured->pickSeconds);
+            }
             take = measured;
         }
         takes[(size_t) a][(size_t) string][(size_t) fret][(size_t) layer][stroke == Stroke::down ? 0u : 1u]
@@ -122,7 +220,7 @@ namespace guitar
         // so a chug went 1 2 3 1 1 1 1 1: the machine gun the owner heard on repeated palm mutes. With every slot there
         // (sustain's two) this is exactly the old order.
         const auto& rrs = takes[(size_t) a][(size_t) s][(size_t) f][(size_t) l][(size_t) k];
-        const auto n = renders::spec ((Articulation) a).roundRobins;
+        const auto n = renders::maxRoundRobins;   // 0.7.6: every slot a folder can fill, not only the list's
         std::array<const Take*, renders::maxRoundRobins> there {};
         auto count = 0;
         for (int i = 0; i < n; ++i)

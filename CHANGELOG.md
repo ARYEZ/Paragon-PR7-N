@@ -3,6 +3,24 @@
 Each version's notes appear on its GitHub Release page. (PR7-N started from PR7-I 0.7.2: PR7-I's own history is in its
 repository's changelog.)
 
+## 0.1.2
+
+The fixes PR7-I got from 0.7.3 to 0.7.7 (comparisons against its guitar reference), on the bass:
+
+- **Notes land on time, whatever how each take was cut.** Each take's pick is found when it loads and played to land
+  5.4 ms after the note-on: muted notes had come in up to 17 ms late.
+- **Never the same recording twice in a row on a string.**
+- **RELEASE 40 ms by default** (was 80), and the release noises fade with how long a note was held.
+- **Short notes ring on about 0.15 s after you let go, then stop**; notes held longer than about 1.2 s damp at once.
+- **Unpitched release noises (the finger leaving the string) on every note let go 0.05 to 1.2 s after it started**,
+  if you've imported them; SCRAPES is 100% by default.
+- **A folder can hold up to 8 different takes of a stroke for sustain too** (more than the lists render).
+- **A folder loads however its zips were unzipped:** the bass looks up to three folders down for its `Sustain`,
+  `Mute`, `Release` and `Unpitched` folders.
+
+Projects and presets at the old RELEASE / SCRAPES defaults (80 ms, 12%) move to the new ones; anything you set
+yourself stays. The bass's render lists haven't changed.
+
 ## 0.1.1
 
 - **A longer neck.** The bass was drawn with the guitar's neck length, so it looked like a guitar neck on a bass

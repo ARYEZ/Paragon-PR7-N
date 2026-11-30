@@ -235,7 +235,7 @@ GuitarView::GuitarView (ParagonX1AudioProcessor& p)
                     "The finger leaving the string at each note-off (imported from the noise lists): its level. Fuller on notes held "
                     "up to a second, none after two; palm mutes have none. Off at the bottom"),
       scrapes (p.getParameters(), ParamIDs::scrapes, "SCRAPES",
-               "How often a release has an unpitched scrape mixed in (PR7-I's guitar reference: about 1 in 8)")
+               "How often a let-go note has its unpitched scrape (the finger leaving the string), on notes held 0.05 to 1.2 s, as PR7-I's guitar reference does. 100%: every time")
 {
     addAndMakeVisible (rack);
     for (auto* c : { &tone, &bite, &attack, &transpose, &velToVol, &release, &polyWindow, &variation, &level, &output,
