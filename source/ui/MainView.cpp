@@ -119,6 +119,11 @@ MainView::MainView (ParagonX1AudioProcessor& processorToShow)
     addChildComponent (settingsPage);
     addChildComponent (progressBox);
 
+    // CHECK FOR UPDATES (0.1.3): a quiet check that found a newer version puts a dot on the SETTINGS tab (the key it
+    // lights is on that page); "UPDATED TO x.y.z" after an update brings the page forward once.
+    settingsPage.onUpdateLit = [this] { repaint (settingsTab.getBounds().expanded (4)); };
+    settingsPage.onUpdateWantsPage = [this] { showPage (Page::settings); };
+
     audioProcessor.rigBroadcaster.addChangeListener (this);
     refreshRig();
     startTimerHz (5);
@@ -267,6 +272,18 @@ void MainView::paint (juce::Graphics& g)
 {
     // 0.30.0: drawn once into a picture and copied (every child's repaint repainted it).
     backgroundCache.draw (g, getLocalBounds(), [this] (juce::Graphics& bg) { paintBackground (bg); });
+}
+
+void MainView::paintOverChildren (juce::Graphics& g)
+{
+    if (! settingsPage.isUpdateKeyLit() || ! settingsTab.isVisible())
+        return;
+    const auto tab = settingsTab.getBounds().toFloat();
+    const auto dot = juce::Rectangle<float> (8.0f, 8.0f).withCentre ({ tab.getRight() - 7.0f, tab.getY() + 7.0f });
+    g.setColour (ParagonColours::accent.withAlpha (0.35f));
+    g.fillEllipse (dot.expanded (3.0f));
+    g.setColour (ParagonColours::accent);
+    g.fillEllipse (dot);
 }
 
 void MainView::paintBackground (juce::Graphics& g)

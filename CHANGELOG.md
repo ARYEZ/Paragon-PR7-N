@@ -3,6 +3,28 @@
 Each version's notes appear on its GitHub Release page. (PR7-N started from PR7-I 0.7.2: PR7-I's own history is in its
 repository's changelog.)
 
+## 0.1.3
+
+- **CHECK FOR UPDATES** (SETTINGS, in ABOUT), as the studio got in its 0.296-0.299 releases. It asks GitHub for
+  PR7-N's releases and says UP TO DATE, or "x.y.z IS READY" with what's new in every version since yours, and three
+  choices:
+  - **UPDATE** downloads this computer's zip (with a progress bar and CANCEL), unpacks it, and installs it **when you
+    close your DAW**. Windows won't let a plug-in replace itself while the DAW has it loaded, so a small black
+    window opens and waits for the DAW to close, then copies the new `Paragon PR7-N.vst3` over the one you have.
+    Leave that window open (it gives up after a day). It doesn't restart anything. The next time PR7-N opens, it
+    says "UPDATED TO x.y.z" once.
+  - **DOWNLOAD ONLY** saves the zip, to install it yourself.
+  - **LATER** closes it; the key stays lit.
+- **If PR7-N can't write to your VST3 folder** (`C:\Program Files\Common Files\VST3` without admin rights), it
+  says so and opens the unpacked folder, so you can close the DAW and copy `Paragon PR7-N.vst3` over by hand.
+- **A quiet check:** when PR7-N's window opens, at most once a day, it looks for a newer version. If there is one,
+  the key reads UPDATE READY and the SETTINGS tab gets an orange dot; nothing pops up and nothing downloads. Turn it
+  off with CHECK ONCE A DAY.
+- Downloads go to `Documents\Paragon\Paragon PR7-N\Updates`, with `update log.txt` saying what the installer did.
+  Only GitHub's public release list is asked; nothing about you or your computer is sent.
+
+Nothing about the sound, the render lists or your presets changed. (The shared code still matches PR7-I 0.7.7.)
+
 ## 0.1.2
 
 The fixes PR7-I got from 0.7.3 to 0.7.7 (comparisons against its guitar reference), on the bass:

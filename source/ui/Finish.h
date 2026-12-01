@@ -25,6 +25,10 @@ namespace Finish
     // obsidian (1) was Pearl Black, aurora (2) Pearl White + Neon.
     enum class Type { retiredPearlWhite, obsidian, aurora };
 
+    // The settings file this computer's PR7-N preferences are in (the finish; CHECK FOR UPDATES' since 0.1.3).
+    // Open it fresh for each read or write: a copy held open would save its old values over another's change.
+    juce::PropertiesFile::Options settingsOptions();
+
     Type get();
     // While set, everything drawn is in this finish instead: set in a component's paint, cleared in its
     // paintOverChildren, so its children (keys, knobs) draw in it too. Message thread only. (Unused since 0.7.0,

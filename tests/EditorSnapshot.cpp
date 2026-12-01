@@ -15,6 +15,8 @@
 //   PARAGON_SNAPSHOT_RENDERS=mute    RENDERS on PALM MUTE
 //   PARAGON_SNAPSHOT_FINISH=aurora   the AURORA finish (also =neon or =white); otherwise OBSIDIAN, the default
 //   PARAGON_SNAPSHOT_PROGRESS=1      the progress box: a render import 62% done, with CANCEL
+//   PARAGON_SNAPSHOT_UPDATE=lit|ready|waiting|installed   CHECK FOR UPDATES (0.1.3) with a made-up newer release: the key
+//                                    lit (and the SETTINGS tab's dot), its panel with the notes, waiting for the DAW, UPDATED TO
 //   PARAGON_SNAPSHOT_MIDI=1          demo MIDI links and a knob learning (with PAGE=settings: the links list)
 #include <catch2/catch_test_macros.hpp>
 
@@ -139,6 +141,42 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         processor.setRackHidden (true);   // (refresh shows it)
     view->getGuitarView().refresh();
     view->getFretboard().refresh();
+    if (const auto update = env ("PARAGON_SNAPSHOT_UPDATE"); update.isNotEmpty())
+    {
+        auto& panel = view->getSettingsPage().getUpdatePanel();
+        paragon::updates::Answer answer;
+        answer.reached = answer.newer = true;
+        answer.newest = "0.1.4";
+        paragon::updates::Release release;
+        release.version = "0.1.4";
+        release.notes = "**Slap and pop.** The Slap and Pop keys now play their own takes, rendered with the new "
+                        "`slap` lists.\n\n* RENDERS has a SLAP tab\n* the rack's screen names the latched key\n\n## Installing\nUnzip.";
+        answer.since.push_back (release);
+        answer.asset = paragon::updates::Asset { "ParagonPR7-N-v0.1.4-Windows-VST3.zip", "", 8000000 };
+        panel.showAnswer (answer, update == "lit");
+        if (update == "waiting")
+        {
+            // A real unpacked bundle and a "loaded" one in a temporary folder; the helper isn't started.
+            static juce::TemporaryFile temp;
+            const auto folder = temp.getFile();
+            for (const auto& where : { folder.getChildFile ("0.1.4"), folder.getChildFile ("VST3") })
+                where.getChildFile ("Paragon PR7-N.vst3/Contents/x86_64-win").createDirectory();
+            panel.moduleFile = folder.getChildFile ("VST3/Paragon PR7-N.vst3/Contents/x86_64-win/Paragon PR7-N.vst3");
+            panel.updateSource.downloadFolder = folder;
+            panel.startHelper = [] (const paragon::updates::HelperPlan&, const juce::File&, juce::String&) { return true; };
+            panel.installFrom (folder.getChildFile ("0.1.4"), "0.1.4");
+        }
+        if (update == "installed")
+        {
+            juce::TemporaryFile temp (".settings");
+            juce::PropertiesFile::Options options;
+            auto file = std::make_unique<juce::PropertiesFile> (temp.getFile(), options);
+            file->setValue ("updateJustInstalled", JucePlugin_VersionString);
+            file->setValue ("updatePendingPid", -1);
+            panel.setSettingsForTests (std::move (file));
+            panel.showJustInstalled();
+        }
+    }
     if (env ("PARAGON_SNAPSHOT_PROGRESS") == "1")
         view->getProgressBox().show ({ "IMPORTING STRING 7 (LOW A)", [] { return 0.62; }, [] {} });
 

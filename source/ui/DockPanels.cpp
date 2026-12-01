@@ -85,11 +85,51 @@ SettingsPage::SettingsPage (ParagonX1AudioProcessor& p)
         chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                               [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) { processor.importMidiLinks (c.getResult()); rebuildLinks(); } });
     };
+    // CHECK FOR UPDATES (0.1.3).
+    styleButton (checkUpdatesKey, false);
+    checkUpdatesKey.setTooltip ("Ask GitHub whether a newer Paragon PR7-N is out, and see what's new in it");
+    checkUpdatesKey.onClick = [this] { updatePanel.check (false); };
+    autoUpdates.setTooltip ("When PR7-N's window opens, look for a newer version at most once a day. It only lights "
+                            "CHECK FOR UPDATES (and a dot on the SETTINGS tab): nothing pops up, nothing is downloaded.");
+    autoUpdates.onClick = [this] { updatePanel.setAutoCheck (autoUpdates.getToggleState()); };
+    updatePanel.onLitChanged = [this]
+    {
+        refreshUpdateKey();
+        if (onUpdateLit)
+            onUpdateLit();
+    };
+    updatePanel.onWantsShowing = [this] { if (onUpdateWantsPage) onUpdateWantsPage(); };
+    addAndMakeVisible (checkUpdatesKey);
+    addAndMakeVisible (autoUpdates);
+    addChildComponent (updatePanel);
+    // Only inside a host (a VST3 in a DAW): never in the tests or the snapshot tool, which make the processor
+    // themselves (no wrapper), so they neither ask GitHub nor touch this computer's settings file.
+    if (processor.wrapperType != juce::AudioProcessor::wrapperType_Undefined)
+    {
+        updatePanel.useSettingsFile (true);
+        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<SettingsPage> (this)]
+        {
+            if (safe == nullptr)
+                return;
+            safe->updatePanel.showJustInstalled();
+            safe->updatePanel.checkIfDue();
+        });
+    }
+    refreshUpdateKey();
+
     linkView.setViewedComponent (&linkList, false);
     linkView.setScrollBarsShown (true, false);
     addAndMakeVisible (linkView);
     rebuildLinks();
     startTimerHz (4);
+}
+
+void SettingsPage::refreshUpdateKey()
+{
+    const auto on = updatePanel.isLit();
+    checkUpdatesKey.setButtonText (on ? "UPDATE READY" : "CHECK FOR UPDATES");
+    styleButton (checkUpdatesKey, on);
+    autoUpdates.setToggleState (updatePanel.getAutoCheck(), juce::dontSendNotification);
 }
 
 void SettingsPage::LinkRow::resized()
@@ -223,7 +263,7 @@ void SettingsPage::resized()
     area.removeFromLeft (12);
     rigsArea = area.removeFromTop (170);
     area.removeFromTop (12);
-    aboutArea = area.removeFromBottom (150);
+    aboutArea = area.removeFromBottom (196);
     area.removeFromBottom (12);
     midiArea = area;
     namesChoice.setBounds (keysArea.reduced (24, 18).removeFromBottom (ParamControl::knobHeight - 20).withWidth (140));
@@ -240,6 +280,11 @@ void SettingsPage::resized()
     linkList.setSize (juce::jmax (10, midi.getWidth() - linkView.getScrollBarThickness()), (int) linkRows.size() * 26);
     for (size_t i = 0; i < linkRows.size(); ++i)
         linkRows[i]->setBounds (0, (int) i * 26, linkList.getWidth(), 24);
+
+    auto updateRow = aboutArea.reduced (24, 18).removeFromBottom (30);
+    checkUpdatesKey.setBounds (updateRow.removeFromLeft (190));
+    autoUpdates.setBounds (updateRow.withTrimmedLeft (16).removeFromLeft (200));
+    updatePanel.setBounds (getLocalBounds());
 
     openFolder.setBounds (rigsArea.reduced (24, 18).withTrimmedTop (98).removeFromTop (32).withWidth (220));
     auto finishButtons = finishArea.reduced (24, 18).withTrimmedTop (98).removeFromTop (32);

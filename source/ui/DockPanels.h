@@ -5,6 +5,7 @@
 #include "PluginProcessor.h"
 #include "ui/Icons.h"
 #include "ui/SynthControls.h"
+#include "ui/UpdatePanel.h"
 
 // The panels' shared style, and the SETTINGS page.
 
@@ -34,6 +35,16 @@ public:
     int getNumLinkRows() const noexcept { return (int) linkRows.size(); }
     juce::TextButton* getRemoveButton (int row) { return row < (int) linkRows.size() ? linkRows[(size_t) row]->remove.get() : nullptr; }
 
+    // CHECK FOR UPDATES (0.1.3), in ABOUT: the key (lit "UPDATE READY" when a newer version is out), the daily quiet
+    // check's toggle, and the panel shown over this page.
+    juce::TextButton& getCheckUpdatesKey() noexcept { return checkUpdatesKey; }
+    juce::ToggleButton& getAutoUpdatesToggle() noexcept { return autoUpdates; }
+    UpdatePanel& getUpdatePanel() noexcept { return updatePanel; }
+    bool isUpdateKeyLit() const noexcept { return updatePanel.isLit(); }
+    void refreshUpdateKey();
+    std::function<void()> onUpdateLit;         // MainView: the SETTINGS tab's dot
+    std::function<void()> onUpdateWantsPage;   // MainView: "UPDATED TO x.y.z" brings SETTINGS forward
+
 private:
     void timerCallback() override;
     void rebuildLinks();
@@ -56,6 +67,9 @@ private:
     juce::TextButton openFolder { "OPEN PRESETS FOLDER" };
     juce::TextButton obsidian { "OBSIDIAN" }, aurora { "AURORA" };   // FINISH (0.7.0)
     juce::Rectangle<int> keysArea, finishArea, rigsArea, aboutArea;
+    juce::TextButton checkUpdatesKey { "CHECK FOR UPDATES" };
+    juce::ToggleButton autoUpdates { "CHECK ONCE A DAY" };
+    UpdatePanel updatePanel;
     void showFinish();
     ParamControl namesChoice;
 

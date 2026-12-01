@@ -71,6 +71,7 @@ public:
     void forget (const juce::String& parameterId) override;
 
     void paint (juce::Graphics&) override;
+    void paintOverChildren (juce::Graphics&) override;   // (0.1.3) the SETTINGS tab's dot when an update is ready
     void resized() override;
     bool keyPressed (const juce::KeyPress&) override;
 

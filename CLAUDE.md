@@ -69,6 +69,20 @@ notes ("the reference bass instrument", "a multiscale 5-string").
   `fretNoise` parameter or knob; `tools/metal-gtx` and the `[ab-suite]` test left out (guitar only). The 0.7.4 unpitched
   check ("most noises at their note's pitch") tries the sounding pitch and the key's, as PR7-N's other import checks;
   the noise import's messages say "bass instrument".
+- **0.1.3, CHECK FOR UPDATES** (the owner's ask for every PR7 plug-in): `source/engine/Updates.*` are **PR7-S's files
+  copied unchanged** (`ARYEZ/Paragon-PR7-S` commit `e2c3800`, its 0.299.1: never edit them here; copy a newer pair
+  over). PR7-N's side is `ui/UpdatePanel.*`: `source()` (repo, name, `JucePlugin_VersionString`, zips
+  `-Windows-VST3.zip` / `-Linux-VST3.zip`, Documents/Paragon/Paragon PR7-N/Updates), `bundleOf` (the loaded .vst3
+  from `currentExecutableFile`, by names: on Windows the binary is also "*.vst3", so it starts at its folder), the
+  panel over SETTINGS (states, UPDATE / DOWNLOAD ONLY / LATER, the bar). UPDATE: download, unpack, then `startHelper`
+  (cmd.exe on Windows) waiting for our process id (the DAW's) for up to a day (`waitSeconds`; PR7-S's 60 s is for an
+  app that quits at once), copying the new bundle over the loaded one, restarting nothing; settings
+  `updateJustInstalled` + `updatePendingPid` give "UPDATED TO" once on the next load (same pid: still waiting). The
+  quiet daily check (`updateCheckAuto`, `updateLastCheck`) and the settings file only inside a host
+  (`wrapperType` set): tests and snapshots never ask GitHub or touch the file. Settings share Finish's file
+  (`Finish::settingsOptions`), opened fresh for each access. Linux: `NEEDS_CURL TRUE` (libcurl4-openssl-dev in CI).
+  Tests `[updates]`; `[.updates-live]` asks GitHub; snapshot `PARAGON_SNAPSHOT_UPDATE=lit|ready|waiting|installed`.
+  Not checkable here: the swap inside a real DAW on Windows.
 - **CHANGELOG** from 0.1.0; README; this section; the release workflow's names (`Paragon PR7-N.vst3`,
   `ParagonPR7-N-${TAG}-...`).
 
