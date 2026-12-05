@@ -3,6 +3,10 @@
 Each version's notes appear on its GitHub Release page. (PR7-N started from PR7-I 0.7.2: PR7-I's own history is in its
 repository's changelog.)
 
+## 0.1.4
+
+- **CHECK FOR UPDATES works when GitHub is asked too often.** GitHub answers its update address only 60 times an hour per internet connection, and every Paragon app and plug-in on the computer (and PR7-U, which asks for all of them at once) counts against the same 60, so the check stopped at "GitHub answered 403 (asked too often)". When GitHub's API says no, the newest release is now read from GitHub's web pages instead (its page, its files list, and every newer version's notes from its CHANGELOG.md), which that limit doesn't cover (`Updates.cpp`, the family's copy).
+
 ## 0.1.3
 
 - **CHECK FOR UPDATES** (SETTINGS, in ABOUT), as the studio got in its 0.296-0.299 releases. It asks GitHub for
