@@ -93,6 +93,8 @@ fetch, merge, keep PR7-N's side for its identity and the bass (the files above: 
 handling, `RenderList.cpp`'s specs and keys, `NoiseLists.cpp`'s rows and keys, `RoundRobinCheck.cpp`'s groups, the
 picture and geometry, the removed parameters, logo, docs). Each PR7-N release says which PR7-I version it matches.
 
+**Not from PR7-I: its ART STYLE / BACKGROUND (PR7-I 0.9.0)** (the owner, Dec 2026: not wanted here). When merging PR7-I, leave out `source/ui/ArtStyle.*`, `resources/guitar/art/`, the SETTINGS section, its test and binary data.
+
 ---
 
 The notes below are PR7-I's (the shared code's history and rules); read "PR7-I" there as the shared design, "the
