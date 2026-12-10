@@ -45,6 +45,9 @@ public:
     std::function<void()> onUpdateLit;         // MainView: the SETTINGS tab's dot
     std::function<void()> onUpdateWantsPage;   // MainView: "UPDATED TO x.y.z" brings SETTINGS forward
 
+    // ART STYLE (0.9.0), for tests: TRON, COMIC, GRID, YOUR PICTURE, CHOOSE PICTURE...
+    juce::TextButton& getArtButton (int i) { juce::TextButton* b[] { &tronStyle, &comicStyle, &gridBackground, &pictureBackground, &choosePicture }; return *b[i]; }
+
 private:
     void timerCallback() override;
     void rebuildLinks();
@@ -66,12 +69,17 @@ private:
     ParagonX1AudioProcessor& processor;
     juce::TextButton openFolder { "OPEN PRESETS FOLDER" };
     juce::TextButton obsidian { "OBSIDIAN" }, aurora { "AURORA" };   // FINISH (0.7.0)
-    juce::Rectangle<int> keysArea, finishArea, rigsArea, aboutArea;
+    juce::Rectangle<int> keysArea, finishArea, rigsArea, aboutArea, artArea;
     juce::TextButton checkUpdatesKey { "CHECK FOR UPDATES" };
     juce::ToggleButton autoUpdates { "CHECK ONCE A DAY" };
     UpdatePanel updatePanel;
     void showFinish();
+    // ART STYLE (0.9.0): the GUITAR page's look and what's behind the guitar.
+    juce::TextButton tronStyle { "TRON" }, comicStyle { "COMIC" }, gridBackground { "GRID" }, pictureBackground { "YOUR PICTURE" },
+                     choosePicture { "CHOOSE PICTURE..." };
+    void showArt();
+    std::unique_ptr<juce::FileChooser> pictureChooser;
     ParamControl namesChoice;
 
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { showFinish(); }
+    void changeListenerCallback (juce::ChangeBroadcaster*) override { showFinish(); showArt(); }
 };
